@@ -142,7 +142,7 @@ function render(){
   const rows = f==='Todos' ? DATA : DATA.filter(r=>r.sexo===f);
   const n = rows.length;
   const note = $('note');
-  if(f!=='Todos'){ note.style.display='block'; note.textContent=`Mostrando ${n} de ${DATA.length} respuestas (“${f}”). Con grupos tan pequeños los porcentajes varían mucho: interpretar con cautela.`; }
+  if(f!=='Todos'){ note.style.display='block'; note.textContent=`Mostrando ${n} de ${DATA.length} respuestas (“${f}”).`; }
   else note.style.display='none';
 
   // KPIs
