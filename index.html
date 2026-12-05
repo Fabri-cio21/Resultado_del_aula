@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard · Encuesta de satisfacción y comprensión del simulador de semáforos</title>
+<style>
+:root{
+  --bg:#f5f6f8; --card:#ffffff; --text:#1d2330; --muted:#667085; --line:#e4e7ec;
+  --accent:#1f6fa8; --good:#2e9e5b; --warn:#e0a21b; --bad:#c9453a;
+  --l1:#c9453a; --l2:#eaa595; --l3:#8ec1e3; --l4:#1f6fa8;
+  --track:#edf0f4;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12151b; --card:#1b2029; --text:#e8ebf0; --muted:#9aa4b2; --line:#2a313c;
+    --accent:#5aa9e0; --good:#4cc380; --warn:#e8b94a; --bad:#e36c60;
+    --l1:#d9594d; --l2:#8a5047; --l3:#4f87ad; --l4:#5aa9e0; --track:#262d38;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12151b; --card:#1b2029; --text:#e8ebf0; --muted:#9aa4b2; --line:#2a313c;
+  --accent:#5aa9e0; --good:#4cc380; --warn:#e8b94a; --bad:#e36c60;
+  --l1:#d9594d; --l2:#8a5047; --l3:#4f87ad; --l4:#5aa9e0; --track:#262d38;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 16px 48px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
+h1{font-size:1.5rem;margin:0 0 4px}
+.sub{color:var(--muted);font-size:.9rem}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.controls label{font-size:.85rem;color:var(--muted)}
+select,button{font:inherit;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-bottom:14px}
+.two{grid-template-columns:repeat(auto-fit,minmax(340px,1fr));margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card h2{font-size:1rem;margin:0 0 2px}
+.card .hint{color:var(--muted);font-size:.82rem;margin:0 0 12px}
+.kpi .v{font-size:2rem;font-weight:700;line-height:1.1}
+.kpi .l{color:var(--muted);font-size:.85rem;margin-top:2px}
+.kpi .d{font-size:.8rem;color:var(--muted);margin-top:6px}
+.row{display:grid;grid-template-columns:minmax(120px,38%) 1fr auto;gap:10px;align-items:center;margin:9px 0;font-size:.88rem}
+.row .name{line-height:1.25}
+.bar{height:18px;background:var(--track);border-radius:5px;overflow:hidden;display:flex}
+.bar span{display:block;height:100%}
+.row .val{font-variant-numeric:tabular-nums;font-weight:600;min-width:64px;text-align:right}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.8rem;color:var(--muted);margin-bottom:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:baseline}
+.insights ul{margin:6px 0 0;padding-left:18px}
+.insights li{margin:6px 0}
+details{margin-top:10px;font-size:.85rem}
+summary{cursor:pointer;color:var(--accent)}
+details ul{margin:8px 0 0;padding-left:18px;color:var(--muted)}
+.note{background:rgba(224,162,27,.14);border:1px solid rgba(224,162,27,.45);border-radius:10px;padding:8px 12px;font-size:.82rem;margin-bottom:14px;display:none}
+footer{margin-top:24px;color:var(--muted);font-size:.8rem;text-align:center}
+@media(max-width:560px){.row{grid-template-columns:1fr auto}.row .bar{grid-column:1/3;order:3}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>🚦 Encuesta de satisfacción y comprensión</h1>
+    <div class="sub">Simulador de semáforos peatonales · 2.º de secundaria, sección A · Encuesta del 26/11/2026</div>
+  </div>
+  <div class="controls">
+    <label for="f">Filtrar por:</label>
+    <select id="f"></select>
+    <button id="theme" title="Cambiar tema">🌓</button>
+  </div>
+</header>
+
+<div class="note" id="note"></div>
+<div class="grid kpis" id="kpis"></div>
+
+<div class="card insights" style="margin-bottom:14px" id="insights"></div>
+
+<div class="card" style="margin-bottom:14px">
+  <h2>Satisfacción con la sesión</h2>
+  <p class="hint">Nivel de acuerdo con cada frase (ordenadas de mayor a menor acuerdo).</p>
+  <div class="legend" id="likLegend"></div>
+  <div id="likert"></div>
+</div>
+
+<div class="grid two">
+  <div class="card"><h2>Calificación general</h2><p class="hint">Pregunta 2</p><div id="calif"></div></div>
+  <div class="card"><h2>Impacto percibido</h2><p class="hint">¿Se siente más preparado(a) para decidir cuándo cruzar?</p><div id="prep"></div>
+    <h2 style="margin-top:18px">¿Recomendaría el simulador?</h2><p class="hint">Pregunta 10</p><div id="rec"></div></div>
+</div>
+
+<div class="grid two">
+  <div class="card"><h2>Comprensión: respuestas correctas</h2><p class="hint">Porcentaje que eligió la respuesta correcta.</p><div id="quiz"></div></div>
+  <div class="card"><h2>ODS que relacionan con el proyecto</h2><p class="hint">Pregunta 7 (selección múltiple). Cuántos estudiantes marcaron cada ODS.</p><div id="ods"></div></div>
+</div>
+
+<div class="grid two">
+  <div class="card"><h2>Lo que más les gustó</h2><p class="hint">Respuestas abiertas agrupadas por tema.</p><div id="t11"></div><details><summary>Ver comentarios</summary><ul id="c11"></ul></details></div>
+  <div class="card"><h2>Qué mejorarían o agregarían</h2><p class="hint">Respuestas abiertas agrupadas por tema.</p><div id="t12"></div><details><summary>Ver comentarios</summary><ul id="c12"></ul></details></div>
+</div>
+
+<footer>Datos anónimos · Formulario de Google Forms · Dashboard estático sin dependencias externas</footer>
+</div>
+
+<script>
+const DATA = [{"sexo": "Mujer", "l": ["De acuerdo", "De acuerdo", "Muy de acuerdo", "De acuerdo", "En desacuerdo", "Muy de acuerdo"], "calif": "Buena", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 11"], "prep": "Sí, bastante", "rec": "Sí", "like": "Me gustó la explicación y me intereso mucho", "improve": "Sonidos y otras situaciones", "t11": ["Explicación y comunicación"], "t12": ["Agregar sonidos", "Más situaciones"]}, {"sexo": "Hombre", "l": ["De acuerdo", "Muy de acuerdo", "En desacuerdo", "De acuerdo", "De acuerdo", "Muy de acuerdo"], "calif": "Buena", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 11"], "prep": "Sí, bastante", "rec": "Sí", "like": "participar :)", "improve": "personas, carros en movimiento, y sonido de los carros", "t11": ["Interacción / participación"], "t12": ["Agregar sonidos", "Mejor visual (autos, calles)"]}, {"sexo": "Mujer", "l": ["En desacuerdo", "En desacuerdo", "De acuerdo", "De acuerdo", "De acuerdo", "En desacuerdo"], "calif": "Regular", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 4"], "prep": "Sí, bastante", "rec": "Tal vez", "like": "la interacción", "improve": "que hablen más fluido", "t11": ["Interacción / participación"], "t12": ["Hablar más fluido"]}, {"sexo": "Mujer", "l": ["En desacuerdo", "En desacuerdo", "De acuerdo", "De acuerdo", "De acuerdo", "En desacuerdo"], "calif": "Regular", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 4"], "prep": "Sí, bastante", "rec": "Tal vez", "like": "la interacción", "improve": "Que hablen más fluido", "t11": ["Interacción / participación"], "t12": ["Hablar más fluido"]}, {"sexo": "Prefiero no decirlo", "l": ["De acuerdo", "En desacuerdo", "De acuerdo", "Muy en desacuerdo", "De acuerdo", "De acuerdo"], "calif": "Regular", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Cruzar si el auto parece que va despacio.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 4"], "prep": "Un poco", "rec": "Sí", "like": "nada", "improve": "sonidos", "t11": ["Sin aporte concreto"], "t12": ["Agregar sonidos"]}, {"sexo": "Hombre", "l": ["Muy de acuerdo", "De acuerdo", "En desacuerdo", "En desacuerdo", "De acuerdo", "De acuerdo"], "calif": "Buena", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 11"], "prep": "Sí, bastante", "rec": "Tal vez", "like": "el proyecto t la comunicación", "improve": "otro tipo de cruce", "t11": ["Explicación y comunicación", "El simulador / proyecto"], "t12": ["Otros tipos de cruce"]}, {"sexo": "Hombre", "l": ["De acuerdo", "Muy de acuerdo", "Muy de acuerdo", "De acuerdo", "Muy de acuerdo", "De acuerdo"], "calif": "Excelente", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Cruzar rápido, porque el auto todavía está lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 4"], "prep": "Sí, bastante", "rec": "Sí", "like": "La simulación", "improve": "mejores gráficos(ejm:un calle con autos)", "t11": ["El simulador / proyecto"], "t12": ["Mejor visual (autos, calles)"]}, {"sexo": "Hombre", "l": ["Muy de acuerdo", "Muy de acuerdo", "Muy de acuerdo", "Muy de acuerdo", "Muy de acuerdo", "Muy de acuerdo"], "calif": "Excelente", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Cruzar rápido, porque el auto todavía está lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 4"], "prep": "Sí, bastante", "rec": "Tal vez", "like": "La explicación del simulador", "improve": "no tengo en mente nada", "t11": ["Explicación y comunicación", "El simulador / proyecto"], "t12": ["Sin sugerencia"]}, {"sexo": "Mujer", "l": ["De acuerdo", "De acuerdo", "De acuerdo", "De acuerdo", "De acuerdo", "En desacuerdo"], "calif": "Buena", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Puedo cruzar, porque la señal de cruzar está activa."], "ods": ["ODS 4"], "prep": "Un poco", "rec": "Sí", "like": "el simulador", "improve": "em nose", "t11": ["El simulador / proyecto"], "t12": ["Sin sugerencia"]}, {"sexo": "Hombre", "l": ["Muy de acuerdo", "Muy de acuerdo", "Muy de acuerdo", "Muy de acuerdo", "Muy de acuerdo", "De acuerdo"], "calif": "Buena", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 3"], "prep": "Sí, bastante", "rec": "Sí", "like": "Su explicación", "improve": "ocasiones donde se separen las luces", "t11": ["Explicación y comunicación"], "t12": ["Más situaciones"]}, {"sexo": "Hombre", "l": ["De acuerdo", "De acuerdo", "De acuerdo", "En desacuerdo", "En desacuerdo", "Muy de acuerdo"], "calif": "Regular", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 11"], "prep": "Un poco", "rec": "Sí", "like": "Que fue muy explicativo", "improve": "no se", "t11": ["Explicación y comunicación"], "t12": ["Sin sugerencia"]}, {"sexo": "Mujer", "l": ["De acuerdo", "De acuerdo", "De acuerdo", "De acuerdo", "De acuerdo", "De acuerdo"], "calif": "Buena", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 11"], "prep": "Un poco", "rec": "Sí", "like": "La interacción", "improve": "Que se vea mejor el simulador", "t11": ["Interacción / participación"], "t12": ["Mejor visual (autos, calles)"]}, {"sexo": "Mujer", "l": ["De acuerdo", "De acuerdo", "Muy de acuerdo", "En desacuerdo", "De acuerdo", "En desacuerdo"], "calif": "Regular", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 3", "ODS 11"], "prep": "Sí, bastante", "rec": "Sí", "like": "La explicación, aunque podría mejorar", "improve": "Sonidos para poder enterarse", "t11": ["Explicación y comunicación"], "t12": ["Agregar sonidos"]}, {"sexo": "Hombre", "l": ["De acuerdo", "De acuerdo", "De acuerdo", "En desacuerdo", "En desacuerdo", "De acuerdo"], "calif": "Regular", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 3", "ODS 4", "ODS 11"], "prep": "Sí, bastante", "rec": "Tal vez", "like": "Me interesa el simulador, se ve interesante el modo como pueden formar más de 10 situaciones posibles", "improve": "No veían casi algún error aunque si le pondría algún que otras situaciones", "t11": ["El simulador / proyecto"], "t12": ["Más situaciones"]}, {"sexo": "Mujer", "l": ["Muy de acuerdo", "De acuerdo", "Muy de acuerdo", "De acuerdo", "De acuerdo", "Muy de acuerdo"], "calif": "Excelente", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 3", "ODS 4", "ODS 11"], "prep": "Sí, bastante", "rec": "Sí", "like": "La interacción con los estudiantes y el gran aprendizaje", "improve": "nada", "t11": ["Interacción / participación"], "t12": ["Sin sugerencia"]}, {"sexo": "Hombre", "l": ["De acuerdo", "Muy de acuerdo", "De acuerdo", "De acuerdo", "Muy de acuerdo", "Muy de acuerdo"], "calif": "Excelente", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 3", "ODS 4", "ODS 11"], "prep": "Sí, bastante", "rec": "Sí", "like": "aunque está centrado en enseñar la funcionalidad de un semáforo, también  me gustó la simulación de tinkercad", "improve": "sonidos, que las luces les se prendan , enciendan con la distancia del mouse, tal vez como represente un semáforo pero croe que podria servir", "t11": ["El simulador / proyecto"], "t12": ["Agregar sonidos"]}, {"sexo": "Prefiero no decirlo", "l": ["De acuerdo", "De acuerdo", "En desacuerdo", "En desacuerdo", "De acuerdo", "De acuerdo"], "calif": "Buena", "q": ["Vender semáforos a las municipalidades.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz vehicular está en ámbar, para pasar antes de que cambie.", "Para apagar los semáforos de los vehículos.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 2"], "prep": "No", "rec": "Tal vez", "like": "ejemplos", "improve": "situaciones", "t11": ["Explicación y comunicación"], "t12": ["Más situaciones"]}, {"sexo": "Prefiero no decirlo", "l": ["Muy de acuerdo", "De acuerdo", "De acuerdo", "De acuerdo", "De acuerdo", "De acuerdo"], "calif": "Buena", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Puedo cruzar, porque la señal de cruzar está activa."], "ods": ["ODS 11"], "prep": "Sí, bastante", "rec": "Sí", "like": "La interacción me gusto :), el simulador está super interesante", "improve": "sonidos", "t11": ["Interacción / participación", "El simulador / proyecto"], "t12": ["Agregar sonidos"]}, {"sexo": "Hombre", "l": ["De acuerdo", "De acuerdo", "De acuerdo", "De acuerdo", "Muy de acuerdo", "Muy de acuerdo"], "calif": "Excelente", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 3", "ODS 4", "ODS 11"], "prep": "No", "rec": "Sí", "like": "Aprender en que momento cruzar", "improve": "otro tipo de cruce", "t11": ["Aprender cuándo cruzar"], "t12": ["Otros tipos de cruce"]}, {"sexo": "Hombre", "l": ["Muy de acuerdo", "Muy de acuerdo", "De acuerdo", "En desacuerdo", "De acuerdo", "De acuerdo"], "calif": "Buena", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 4"], "prep": "Un poco", "rec": "Tal vez", "like": "La interacción", "improve": "no se", "t11": ["Interacción / participación"], "t12": ["Sin sugerencia"]}, {"sexo": "Prefiero no decirlo", "l": ["De acuerdo", "De acuerdo", "De acuerdo", "De acuerdo", "De acuerdo", "De acuerdo"], "calif": "Buena", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 4"], "prep": "Sí, bastante", "rec": "Tal vez", "like": "el simulador", "improve": "no se", "t11": ["El simulador / proyecto"], "t12": ["Sin sugerencia"]}, {"sexo": "Prefiero no decirlo", "l": ["De acuerdo", "De acuerdo", "Muy de acuerdo", "En desacuerdo", "De acuerdo", "De acuerdo"], "calif": "Buena", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 11"], "prep": "Sí, bastante", "rec": "Sí", "like": "no se", "improve": "no se", "t11": ["Sin aporte concreto"], "t12": ["Sin sugerencia"]}, {"sexo": "Hombre", "l": ["Muy de acuerdo", "Muy de acuerdo", "De acuerdo", "De acuerdo", "De acuerdo", "De acuerdo"], "calif": "Regular", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 4", "ODS 11"], "prep": "Un poco", "rec": "Tal vez", "like": "no se", "improve": "no se", "t11": ["Sin aporte concreto"], "t12": ["Sin sugerencia"]}, {"sexo": "Prefiero no decirlo", "l": ["De acuerdo", "De acuerdo", "De acuerdo", "De acuerdo", "De acuerdo", "De acuerdo"], "calif": "Buena", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Puedo cruzar, porque la señal de cruzar está activa."], "ods": ["ODS 3"], "prep": "Un poco", "rec": "Tal vez", "like": "la interacción", "improve": "no se", "t11": ["Interacción / participación"], "t12": ["Sin sugerencia"]}, {"sexo": "Mujer", "l": ["De acuerdo", "De acuerdo", "Muy de acuerdo", "De acuerdo", "De acuerdo", "De acuerdo"], "calif": "Excelente", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 4", "ODS 11"], "prep": "Sí, bastante", "rec": "Sí", "like": "Como interactúo con nosotros", "improve": "Más situaciones", "t11": ["Interacción / participación"], "t12": ["Más situaciones"]}, {"sexo": "Prefiero no decirlo", "l": ["De acuerdo", "De acuerdo", "De acuerdo", "Muy en desacuerdo", "De acuerdo", "De acuerdo"], "calif": "Buena", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 4"], "prep": "Sí, bastante", "rec": "Sí", "like": "el proyector", "improve": "el sonido", "t11": ["El simulador / proyecto"], "t12": ["Agregar sonidos"]}, {"sexo": "Prefiero no decirlo", "l": ["Muy de acuerdo", "Muy de acuerdo", "Muy de acuerdo", "Muy de acuerdo", "Muy de acuerdo", "Muy de acuerdo"], "calif": "Excelente", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 4"], "prep": "Sí, bastante", "rec": "Sí", "like": "El tiempo", "improve": "otros tipo de cruce", "t11": ["Sin aporte concreto"], "t12": ["Otros tipos de cruce"]}, {"sexo": "Prefiero no decirlo", "l": ["De acuerdo", "De acuerdo", "De acuerdo", "Muy en desacuerdo", "De acuerdo", "De acuerdo"], "calif": "Buena", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 4", "ODS 11"], "prep": "Un poco", "rec": "Tal vez", "like": "nada", "improve": "nada", "t11": ["Sin aporte concreto"], "t12": ["Sin sugerencia"]}, {"sexo": "Hombre", "l": ["De acuerdo", "De acuerdo", "En desacuerdo", "Muy en desacuerdo", "En desacuerdo", "De acuerdo"], "calif": "Buena", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 4"], "prep": "Sí, bastante", "rec": "Tal vez", "like": "lso elementos", "improve": "situaciones", "t11": ["El simulador / proyecto"], "t12": ["Más situaciones"]}, {"sexo": "Hombre", "l": ["De acuerdo", "De acuerdo", "De acuerdo", "De acuerdo", "De acuerdo", "De acuerdo"], "calif": "Buena", "q": ["Reforzar conocimientos de seguridad vial con un simulador interactivo.", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos.", "Cuando la luz peatonal está en verde y los vehículos se han detenido.", "Para solicitar el cruce y activar la secuencia que da paso al peatón.", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."], "ods": ["ODS 4"], "prep": "Un poco", "rec": "Sí", "like": "la comunicación", "improve": "que vea simulación de autos", "t11": ["Explicación y comunicación"], "t12": ["Mejor visual (autos, calles)"]}];
+const STMT = [
+  "La sesión fue dinámica y me mantuvo interesado(a)",
+  "Las explicaciones de los expositores fueron claras",
+  "El póster me ayudó a entender las reglas de seguridad vial",
+  "Pude usar el simulador sin dificultad",
+  "El simulador me ayudó a entender cómo se coordinan los semáforos",
+  "El tiempo de la sesión fue adecuado"
+];
+const LIK = ["Muy en desacuerdo","En desacuerdo","De acuerdo","Muy de acuerdo"];
+const LCOL = ["var(--l1)","var(--l2)","var(--l3)","var(--l4)"];
+const QUIZ = [
+  ["Objetivo del proyecto", "Reforzar conocimientos de seguridad vial con un simulador interactivo."],
+  ["Semáforo en rojo con auto lejos", "Esperar en la vereda hasta que el semáforo peatonal se ponga en verde, aunque el auto esté lejos."],
+  ["Momento correcto para cruzar", "Cuando la luz peatonal está en verde y los vehículos se han detenido."],
+  ["Función del pulsador", "Para solicitar el cruce y activar la secuencia que da paso al peatón."],
+  ["Señales CRUZAR y NO CRUZAR activas a la vez", "Es una situación de error: las señales se contradicen y el peatón debe esperar y no cruzar."]
+];
+const ODS_NAMES = {"ODS 2":"ODS 2 · Hambre cero","ODS 3":"ODS 3 · Salud y bienestar","ODS 4":"ODS 4 · Educación de calidad","ODS 11":"ODS 11 · Ciudades sostenibles"};
+
+const $ = id => document.getElementById(id);
+const pct = (n,t) => t ? Math.round(n*1000/t)/10 : 0;
+const fmt = x => (Number.isInteger(x)?x:x.toFixed(1)).toString().replace('.',',');
+const esc = s => s.replace(/[&<>]/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+
+function simpleBars(el, items, total, color, showCount=true){
+  $(el).innerHTML = items.map(([name,n,col])=>`
+    <div class="row"><div class="name">${esc(name)}</div>
+    <div class="bar"><span style="width:${pct(n,total)}%;background:${col||color}"></span></div>
+    <div class="val">${fmt(pct(n,total))}%${showCount?` <span style="color:var(--muted);font-weight:400">(${n})</span>`:''}</div></div>`).join('');
+}
+function countBy(rows, fn){ const m={}; rows.forEach(r=>[].concat(fn(r)).forEach(k=>m[k]=(m[k]||0)+1)); return m; }
+
+function render(){
+  const f = $('f').value;
+  const rows = f==='Todos' ? DATA : DATA.filter(r=>r.sexo===f);
+  const n = rows.length;
+  const note = $('note');
+  if(f!=='Todos'){ note.style.display='block'; note.textContent=`Mostrando ${n} de ${DATA.length} respuestas (“${f}”). Con grupos tan pequeños los porcentajes varían mucho: interpretar con cautela.`; }
+  else note.style.display='none';
+
+  // KPIs
+  const good = rows.filter(r=>["Buena","Excelente"].includes(r.calif)).length;
+  const quizCorrect = rows.reduce((a,r)=>a+r.q.filter((v,i)=>v===QUIZ[i][1]).length,0);
+  const quizPct = pct(quizCorrect, n*QUIZ.length);
+  const prepYes = rows.filter(r=>r.prep==="Sí, bastante").length;
+  const recYes = rows.filter(r=>r.rec==="Sí").length;
+  const recNo = rows.filter(r=>r.rec==="No").length;
+  const kp = [
+    [n,"Estudiantes encuestados",`${fmt(pct(DATA.length?n:0,DATA.length))}% del total de respuestas`],
+    [fmt(pct(good,n))+"%","Califican la sesión como buena o excelente",`${good} de ${n}`],
+    [fmt(quizPct)+"%","Aciertos promedio en comprensión",`${QUIZ.length} preguntas de verificación`],
+    [fmt(pct(prepYes,n))+"%","Se sienten bastante más preparados",`${prepYes} de ${n}`],
+    [fmt(pct(recYes,n))+"%","Recomendarían el simulador",recNo?`${recNo} no lo recomendarían`:"Nadie respondió “No”; el resto dijo “Tal vez”"]
+  ];
+  $('kpis').innerHTML = kp.map(([v,l,d])=>`<div class="card kpi"><div class="v">${v}</div><div class="l">${l}</div><div class="d">${d}</div></div>`).join('');
+
+  // Likert
+  $('likLegend').innerHTML = LIK.map((l,i)=>`<span><i style="background:${LCOL[i]}"></i>${l}</span>`).join('');
+  const lk = STMT.map((s,i)=>{
+    const cnt = LIK.map(l=>rows.filter(r=>r.l[i]===l).length);
+    return {s, cnt, agree: cnt[2]+cnt[3]};
+  }).sort((a,b)=>b.agree-a.agree);
+  $('likert').innerHTML = lk.map(o=>`
+    <div class="row"><div class="name">${o.s}</div>
+    <div class="bar">${o.cnt.map((c,i)=>c?`<span title="${LIK[i]}: ${c}" style="width:${pct(c,n)}%;background:${LCOL[i]}"></span>`:'').join('')}</div>
+    <div class="val">${fmt(pct(o.agree,n))}%</div></div>`).join('');
+
+  // Calificación
+  const calif = ["Excelente","Buena","Regular","Mala"];
+  const cc = countBy(rows,r=>r.calif);
+  simpleBars('calif', calif.filter(k=>cc[k]||k!=="Mala").map(k=>[k,cc[k]||0,k==="Excelente"?"var(--good)":k==="Buena"?"var(--accent)":k==="Regular"?"var(--warn)":"var(--bad)"]), n);
+
+  const pc = countBy(rows,r=>r.prep);
+  simpleBars('prep', ["Sí, bastante","Un poco","No"].map(k=>[k,pc[k]||0,k==="No"?"var(--bad)":k==="Un poco"?"var(--warn)":"var(--good)"]), n);
+  const rc = countBy(rows,r=>r.rec);
+  simpleBars('rec', ["Sí","Tal vez","No"].map(k=>[k,rc[k]||0,k==="No"?"var(--bad)":k==="Tal vez"?"var(--warn)":"var(--good)"]), n);
+
+  // Quiz
+  const qs = QUIZ.map(([name,ans],i)=>[name, rows.filter(r=>r.q[i]===ans).length]).sort((a,b)=>b[1]-a[1]);
+  simpleBars('quiz', qs.map(([a,b])=>[a,b,b/n>=.9?"var(--good)":b/n>=.7?"var(--warn)":"var(--bad)"]), n);
+
+  // ODS
+  const oc = countBy(rows,r=>r.ods);
+  simpleBars('ods', Object.entries(oc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[ODS_NAMES[k]||k,v,k==="ODS 2"?"var(--muted)":"var(--accent)"]), n);
+
+  // Temas
+  const theme = (id, cid, tkey, tx, skip) => {
+    const t = countBy(rows,r=>r[tkey]);
+    const items = Object.entries(t).sort((a,b)=>(a[0]===skip)-(b[0]===skip)||b[1]-a[1]).map(([k,v])=>[k,v,k===skip?"var(--muted)":"var(--accent)"]);
+    simpleBars(id, items, n);
+    $(cid).innerHTML = rows.map(r=>r[tx]).filter(x=>x && !/^(no se|nada|em nose|no tengo en mente nada)$/i.test(x)).map(x=>`<li>${esc(x)}</li>`).join('');
+  };
+  theme('t11','c11','t11','like','Sin aporte concreto');
+  theme('t12','c12','t12','improve','Sin sugerencia');
+
+  renderInsights(rows);
+}
+
+function renderInsights(rows){
+  const n = rows.length; if(!n){ $('insights').innerHTML=''; return; }
+  const ag = i => pct(rows.filter(r=>["De acuerdo","Muy de acuerdo"].includes(r.l[i])).length, n);
+  const ranks = STMT.map((s,i)=>[s,ag(i)]).sort((a,b)=>b[1]-a[1]);
+  const best = ranks[0], worst = ranks[ranks.length-1];
+  const qs = QUIZ.map(([name,ans],i)=>[name, pct(rows.filter(r=>r.q[i]===ans).length,n)]).sort((a,b)=>a[1]-b[1]);
+  const t12 = countBy(rows,r=>r.t12); delete t12['Sin sugerencia'];
+  const topImp = Object.entries(t12).sort((a,b)=>b[1]-a[1]).slice(0,2);
+  const diff = rows.filter(r=>["En desacuerdo","Muy en desacuerdo"].includes(r.l[3])).length;
+  $('insights').innerHTML = `<h2>Hallazgos clave</h2><ul>
+    <li><b>Punto fuerte:</b> “${best[0].toLowerCase()}” (${fmt(best[1])}% de acuerdo).</li>
+    <li><b>Principal oportunidad:</b> “${worst[0].toLowerCase()}” es la frase con menos acuerdo (${fmt(worst[1])}%); ${diff} de ${n} estudiantes (${fmt(pct(diff,n))}%) tuvieron dificultades para usar el simulador.</li>
+    <li><b>Comprensión:</b> el aprendizaje de conceptos es alto; la pregunta con más errores fue “${qs[0][0].toLowerCase()}” (${fmt(qs[0][1])}% de aciertos).</li>
+    ${topImp.length?`<li><b>Mejoras más pedidas:</b> ${topImp.map(([k,v])=>`${k.toLowerCase()} (${v})`).join(' y ')}.</li>`:''}
+  </ul>`;
+}
+
+// Filtro y tema
+const sexos = ["Todos",...[...new Set(DATA.map(r=>r.sexo))].sort()];
+$('f').innerHTML = sexos.map(s=>`<option>${s}</option>`).join('');
+$('f').onchange = render;
+$('theme').onclick = () => {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme==='dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = dark ? 'light' : 'dark';
+};
+render();
+</script>
+</body>
+</html>
